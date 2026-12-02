@@ -24,25 +24,14 @@
 
 namespace zephora {
 
-// Ajustes de simulação (platformio.ini, env wokwi). Em placa real ficam nos valores padrão.
-#ifndef ZEPHORA_RELAY_ACTIVE_LOW
-#define ZEPHORA_RELAY_ACTIVE_LOW 1
-#endif
-#ifndef ZEPHORA_PIR_HOLD_MS
-#define ZEPHORA_PIR_HOLD_MS 30000
-#endif
-#ifndef ZEPHORA_PIR_WARMUP_MS
-#define ZEPHORA_PIR_WARMUP_MS 45000
-#endif
-
 // ---- Aparelhos desta instalação ----
-static PirSensor presenca("pir_1", "Presença da sala", /*pino*/ 27, /*segura presença por*/ ZEPHORA_PIR_HOLD_MS,
-                            /*aquecimento*/ ZEPHORA_PIR_WARMUP_MS);
+static PirSensor presenca("pir_1", "Presença da sala", /*pino*/ 27, /*segura presença por*/ 30000,
+                          /*aquecimento*/ 45000);
 static Dht22Sensor temperatura("temperature_1", "Temperatura da sala", /*pino*/ 26);
-static RelayLight rele1("relay_1", "Relé 1", /*pino*/ 18, /*ativo em nível baixo*/ ZEPHORA_RELAY_ACTIVE_LOW);
-static RelayLight rele2("relay_2", "Relé 2", /*pino*/ 19, /*ativo em nível baixo*/ ZEPHORA_RELAY_ACTIVE_LOW);
-static RelayLight rele3("relay_3", "Relé 3", /*pino*/ 21, /*ativo em nível baixo*/ ZEPHORA_RELAY_ACTIVE_LOW);
-static RelayLight rele4("relay_4", "Relé 4", /*pino*/ 22, /*ativo em nível baixo*/ ZEPHORA_RELAY_ACTIVE_LOW);
+static RelayLight rele1("relay_1", "Relé 1", /*pino*/ 18, /*ativo em nível baixo*/ true);
+static RelayLight rele2("relay_2", "Relé 2", /*pino*/ 19, /*ativo em nível baixo*/ true);
+static RelayLight rele3("relay_3", "Relé 3", /*pino*/ 21, /*ativo em nível baixo*/ true);
+static RelayLight rele4("relay_4", "Relé 4", /*pino*/ 22, /*ativo em nível baixo*/ true);
 
 
 static void add(ChannelRegistry& registry, Channel& channel) {

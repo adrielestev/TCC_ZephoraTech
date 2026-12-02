@@ -13,7 +13,7 @@ struct HttpResult {
   int status = 0;              // código HTTP; <=0 = falha de rede/TLS/política
   std::string body;
   uint32_t retryAfterMs = 0;   // do cabeçalho Retry-After (429)
-  const char* problem = nullptr;  // texto curto para o log quando status <= 0
+  std::string problem;         // texto curto para o log quando status <= 0
 };
 
 // POST /api/device-sync com o cabeçalho X-ESP32-Credential.

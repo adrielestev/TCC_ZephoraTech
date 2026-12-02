@@ -25,7 +25,7 @@ struct FakePir : zephora::Channel {
   const char* name() const override { return name_.c_str(); }
   zephora::DeviceType type() const override { return zephora::DeviceType::PresenceSensor; }
   bool state() const override { return presence; }
-  bool setExecutionConfig(JsonObjectConst config) override {
+  bool setExecutionConfig(JsonObjectConst config, bool /*persist*/ = true) override {
     if (config.size() != 2 ||
         !config["holdMs"].is<uint32_t>() ||
         !config["warmupMs"].is<uint32_t>())

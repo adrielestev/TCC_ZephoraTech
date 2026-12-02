@@ -30,6 +30,7 @@ bool saveChannelExecutionConfig(const char* channelId, const char* json) {
   if (!p.begin("zephora_exec", false)) return false;
   const std::string key = channelKey(channelId);
   bool ok = p.putString(key.c_str(), json) > 0;
+  if (ok) ok = std::string(p.getString(key.c_str(), "").c_str()) == json;
   p.end();
   return ok;
 }
@@ -44,46 +45,52 @@ bool loadChannelExecutionConfig(const char* channelId, std::string& json) {
   return !json.empty();
 }
 
-void load(Settings& s) {
+bool load(Settings& s) {
   Preferences p;
-  p.begin(kNs, true);
+  if (!p.begin(kNs, false)) {
+    ZLOG("Falha ao abrir NVS para carregar configuracoes");
+    return false;
+  }
   s.ssid = p.getString("ssid", "").c_str();
   s.wifiPassword = p.getString("pass", "").c_str();
-  s.serverUrl = p.getString("url", "").c_str();
   s.credential = p.getString("cred", "").c_str();
   p.end();
+  return true;
 }
 
-bool saveNetwork(Settings& s, const std::string& ssid, const std::string& password, const std::string& url) {
+bool saveNetwork(Settings& s, const std::string& ssid, const std::string& password) {
   Preferences p;
   if (!p.begin(kNs, false)) return false;
   bool ok = p.putString("ssid", ssid.c_str()) > 0 || ssid.empty();
-  p.putString("pass", password.c_str());
-  ok = ok && p.putString("url", url.c_str()) > 0;
+  ok = ok && (p.putString("pass", password.c_str()) > 0 || password.empty());
+  if (ok) {
+    ok = std::string(p.getString("ssid", "").c_str()) == ssid &&
+         std::string(p.getString("pass", "").c_str()) == password;
+  }
   p.end();
-  if (ok) { s.ssid = ssid; s.wifiPassword = password; s.serverUrl = url; }
+  if (ok) { s.ssid = ssid; s.wifiPassword = password; }
   return ok;
 }
 
-void ensureCredential(Settings& s) {
-  if (isValidCredential(s.credential)) return;
+bool ensureCredential(Settings& s) {
+  if (isValidCredential(s.credential)) return true;
   uint8_t bytes[32];
   esp_fill_random(bytes, sizeof(bytes));
-  s.credential = credentialFromBytes(bytes, sizeof(bytes));
+  const std::string credential = credentialFromBytes(bytes, sizeof(bytes));
   Preferences p;
-  p.begin(kNs, false);
-  p.putString("cred", s.credential.c_str());
+  if (!p.begin(kNs, false)) {
+    ZLOG("Falha ao abrir NVS para salvar credencial do modulo");
+    return false;
+  }
+  bool ok = p.putString("cred", credential.c_str()) > 0;
+  if (ok) ok = std::string(p.getString("cred", "").c_str()) == credential;
   p.end();
-  ZLOG("Credencial nova gerada");
-}
-
-bool saveCredential(Settings& s, const std::string& credential) {
-  if (!isValidCredential(credential) || credential == s.credential) return false;
-  Preferences p;
-  if (!p.begin(kNs, false)) return false;
-  p.putString("cred", credential.c_str());
-  p.end();
+  if (!ok) {
+    ZLOG("Falha ao persistir credencial do modulo");
+    return false;
+  }
   s.credential = credential;
+  ZLOG("Credencial nova gerada");
   return true;
 }
 

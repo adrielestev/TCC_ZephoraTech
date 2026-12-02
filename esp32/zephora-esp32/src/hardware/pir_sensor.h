@@ -29,7 +29,7 @@ class PirSensor : public Channel {
     present_ = filter_.update(raw, nowMs);
   }
   bool state() const override { return present_; }
-  bool setExecutionConfig(JsonObjectConst config) override {
+  bool setExecutionConfig(JsonObjectConst config, bool persist = true) override {
     if (config.size() != 2 ||
         !config["holdMs"].is<uint32_t>() ||
         !config["warmupMs"].is<uint32_t>())
@@ -39,16 +39,16 @@ class PirSensor : public Channel {
     if (holdMs > 3600000 || warmupMs > 600000)
       return false;
     bool changed = holdMs_ != holdMs || warmupMs_ != warmupMs;
-    holdMs_ = holdMs;
-    warmupMs_ = warmupMs;
-    filter_.setConfig(holdMs, warmupMs);
-    if (changed) {
+    if (changed && persist) {
       char json[64];
       snprintf(json, sizeof(json), "{\"holdMs\":%lu,\"warmupMs\":%lu}",
                static_cast<unsigned long>(holdMs),
                static_cast<unsigned long>(warmupMs));
-      settings::saveChannelExecutionConfig(id_, json);
+      if (!settings::saveChannelExecutionConfig(id_, json)) return false;
     }
+    holdMs_ = holdMs;
+    warmupMs_ = warmupMs;
+    filter_.setConfig(holdMs, warmupMs);
     return true;
   }
 

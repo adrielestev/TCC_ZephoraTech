@@ -17,25 +17,15 @@ namespace zephora {
 static WiFiClient gPlain;
 static WiFiClientSecure gSecure;
 static HTTPClient gHttp;
-static bool gTlsConfigured = false;
-static bool gTlsUsable = false;
 
 // HTTPS: valida o certificado do servidor contra a CA embutida em include/server_ca.h.
 static bool configureTls() {
-  if (gTlsConfigured) return gTlsUsable;
-  gTlsConfigured = true;
   if (strstr(kServerCaPem, "BEGIN CERTIFICATE")) {
     gSecure.setCACert(kServerCaPem);
-    gTlsUsable = true;
-  } else if (ZEPHORA_ALLOW_INSECURE_TLS) {
-    ZLOG("ATENCAO: HTTPS sem validar o certificado (ZEPHORA_ALLOW_INSECURE_TLS=1). Use só em desenvolvimento.");
-    gSecure.setInsecure();
-    gTlsUsable = true;
-  } else {
-    ZLOG("HTTPS sem certificado raiz: preencha include/server_ca.h (ou use http:// na rede interna).");
-    gTlsUsable = false;
+    return true;
   }
-  return gTlsUsable;
+  ZLOG("HTTPS sem certificado raiz: preencha include/server_ca.h (ou use http:// na rede interna).");
+  return false;
 }
 
 HttpResult postSync(const ServerUrl& server, const std::string& credential, const std::string& payload) {
@@ -57,7 +47,8 @@ HttpResult postSync(const ServerUrl& server, const std::string& credential, cons
   int code = gHttp.POST(reinterpret_cast<uint8_t*>(const_cast<char*>(payload.data())), payload.size());
   r.status = code;
   if (code <= 0) {
-    r.problem = "sem resposta do servidor";
+    String problem = gHttp.errorToString(code);
+    r.problem = problem.length() ? problem.c_str() : "falha HTTP sem detalhe";
     gHttp.end();
     return r;
   }

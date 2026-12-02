@@ -6,19 +6,16 @@
 #include <WebServer.h>
 #include <WiFi.h>
 
-#include <string.h>
-
 #include <string>
 #include <vector>
 
 #include "../../include/config.h"
 #include "../../include/portal_password.h"
-#include "../core/server_url.h"
 #include "log.h"
 #include "status_led.h"
 
 static_assert(__builtin_strlen(zephora::kPortalPassword) >= 8 && __builtin_strlen(zephora::kPortalPassword) <= 63,
-              "kPortalPassword (include/portal_password.h) deve ter de 8 a 63 caracteres");
+              "Defina em include/portal_password.h uma senha de portal com 8 a 63 caracteres antes de compilar");
 
 namespace zephora::portal {
 
@@ -84,16 +81,16 @@ String page(const String& error) {
   h += F("</code><button class=sec type=button onclick=\"var e=document.getElementById('c');var r=document.createRange();r.selectNode(e);"
          "var s=getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand('copy');this.textContent='Copiado!'}catch(x){}\">Copiar código</button></div>");
 
-  h += F("<form class=card method=post action=/save><h2>2. Rede e servidor</h2>");
+  h += F("<form class=card method=post action=/save><h2>2. Rede Wi-Fi</h2><small>Servidor Zephora: ");
+  h += config::kDefaultServerUrl;
+  h += F("</small>");
   h += F("<label for=s>Rede Wi-Fi da escola</label><input id=s name=ssid list=n maxlength=32 required autocomplete=off value='");
   h += esc(gSettings->ssid.c_str());
   h += F("'><datalist id=n>");
   for (auto& n : gNetworks) { h += F("<option value='"); h += esc(n); h += F("'>"); }
   h += F("</datalist><label for=p>Senha do Wi-Fi</label><input id=p name=pass type=password maxlength=63 autocomplete=off placeholder='");
   h += gSettings->ssid.length() ? F("deixe em branco para manter a atual") : F("em branco se a rede for aberta");
-  h += F("'><label for=u>Endereço do servidor Zephora</label><input id=u name=url inputmode=url maxlength=200 required placeholder='https://zephora.suaescola.com.br' value='");
-  h += esc(gSettings->serverUrl.c_str());
-  h += F("'><small>Comece com http:// ou https://</small><button type=submit>Salvar e reiniciar</button>"
+  h += F("'><button type=submit>Salvar e reiniciar</button>"
          "<button class=sec type=button onclick=\"location.href='/?rescan=1'\">Buscar redes de novo</button></form>");
   h += F("</main></body></html>");
   return h;
@@ -112,14 +109,10 @@ void handleSave() {
   touch();
   std::string ssid = gServer.arg("ssid").c_str();
   std::string pass = gServer.arg("pass").c_str();
-  std::string url = gServer.arg("url").c_str();
 
   String error;
-  ServerUrl parsed;
-  std::string urlError;
   if (ssid.empty() || ssid.size() > 32) error = "Informe a rede Wi-Fi (até 32 caracteres).";
   else if (!pass.empty() && (pass.size() < 8 || pass.size() > 63)) error = "A senha do Wi-Fi deve ter de 8 a 63 caracteres.";
-  else if (!parseServerUrl(url, parsed, &urlError)) error = urlError.c_str();
 
   if (error.length()) {
     gServer.send(400, "text/html; charset=utf-8", page(error));
@@ -128,7 +121,7 @@ void handleSave() {
   // Senha em branco + mesma rede já salva = mantém a senha atual
   if (pass.empty() && ssid == gSettings->ssid) pass = gSettings->wifiPassword;
 
-  if (!settings::saveNetwork(*gSettings, ssid, pass, parsed.base)) {
+  if (!settings::saveNetwork(*gSettings, ssid, pass)) {
     gServer.send(500, "text/html; charset=utf-8", page("Não foi possível salvar. Tente de novo."));
     return;
   }
@@ -154,8 +147,6 @@ void run(Settings& settings, bool alreadyConfigured) {
   ap += suffix;
 
   WiFi.mode(WIFI_AP_STA);
-  if (strcmp(kPortalPassword, kPortalPasswordDefault) == 0)
-    ZLOG("ATENCAO: senha do portal ainda é a padrão (include/portal_password.h)");
   WiFi.softAP(ap.c_str(), kPortalPassword);
   IPAddress ip = WiFi.softAPIP();
   scanNetworks();
