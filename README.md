@@ -1,86 +1,82 @@
 # Zephora
 
-Sistema de automação de salas com aplicativo multiplataforma, API e módulos
-ESP32. O projeto permite cadastrar salas, aparelhos e automações, além de
-acompanhar o estado dos dispositivos.
+**Automação inteligente para salas de aula**
+
+O Zephora integra uma interface web/mobile, uma API REST, um banco de dados
+SQLite e módulos ESP32 para centralizar o controle de recursos escolares.
+O sistema permite gerenciar salas e usuários, controlar aparelhos,
+acompanhar sensores e configurar regras de automação.
+
+Projeto desenvolvido como Trabalho de Conclusão de Curso no curso M-Tec
+Informática para Internet da ETEC Professor Milton Gazzetti, em Presidente
+Venceslau - SP.
+
+## Integrantes
+
+- Adriel Barbosa Estevan
+- Edson Vinicius Freitas Menezes
+- Ingrid Beatrice de Oliveira Santos
+- José Emílio da Silva Gois
 
 ## Componentes
 
-- [`backend/`](./backend): API REST em Node.js, Express e SQLite.
-- [`mobile/`](./mobile): aplicativo Android, iOS e web com Expo/React Native.
-- [`esp32/`](./esp32): código-fonte do firmware dos módulos ESP32.
+| Componente | Tecnologia | Responsabilidade |
+| --- | --- | --- |
+| [`backend/`](./backend) | Node.js, Express e SQLite | API, autenticação, dados e integrações |
+| [`mobile/`](./mobile) | React Native, Expo e TypeScript | Aplicativo Android, iOS e web |
+| [`esp32/`](./esp32) | Arduino C++ | Controle físico e comunicação dos módulos |
 
-## Requisitos
+## Funcionalidades
 
-- Node.js 22 ou superior
-- npm
-- arduino cli (apenas para o firmware)
+- Controle manual e automatizado de dispositivos;
+- gerenciamento de salas, usuários e permissões;
+- cadastro e sincronização de módulos ESP32;
+- leitura de sensores de presença e temperatura;
+- automações baseadas em sensores e estado dos aparelhos;
+- autenticação, recuperação de conta e perfis de acesso.
+
+## Arquitetura
+
+```text
+Aplicativo web/mobile
+        |
+        v
+API REST + SQLite
+        |
+        v
+ESP32 + sensores e atuadores
+```
+
+A interface envia comandos à API. Os módulos ESP32 consultam periodicamente a
+API, informam o estado dos dispositivos e aplicam as ações autorizadas.
 
 ## Início rápido
 
-1. Inicie a API seguindo [`backend/README.md`](./backend/README.md).
-2. Configure e execute o aplicativo seguindo [`mobile/README.md`](./mobile/README.md).
-3. Para usar o firmware [`esp32/`](./esp32), siga as instruções.
+### Requisitos
 
-A API deve estar disponível antes do aplicativo e dos módulos ESP32. Por
-padrão, ela usa `http://localhost:3333`.
+- Node.js 22 ou superior;
+- npm;
+- Android/iOS ou navegador para o aplicativo;
+- Arduino CLI para compilar e gravar o firmware.
 
-## Gravação e botões do ESP32
+### Execução
 
-Na pasta [`esp32/`](./esp32) dentro terá `zephora-esp32`, entre nela. O firmware pode ser compilado e gravado usando
-o Arduino CLI:
+1. Configure e execute a API em [`backend/`](./backend).
+2. Configure e execute o aplicativo em [`mobile/`](./mobile).
+3. Compile e instale o firmware conforme [`esp32/zephora-esp32/`](./esp32/zephora-esp32).
 
-```powershell
-arduino-cli config init
-arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
-arduino-cli core update-index
-arduino-cli core install esp32:esp32
-arduino-cli lib install ArduinoJson
-arduino-cli lib install "DHT sensor library"
-arduino-cli lib install "Adafruit Unified Sensor"
+A API utiliza `http://localhost:3333` por padrão. Módulos ESP32, aplicativos
+executados em celulares físicos e ambientes implantados devem apontar para uma
+instância da API acessível por rede ou HTTPS.
 
-arduino-cli board list
-arduino-cli compile .
-arduino-cli upload -p COM3 .
-arduino-cli monitor -p COM3 -c baudrate=115200
-```
-
-Substitua `COM3` pela porta serial mostrada por `arduino-cli board list`. Se o
-`upload` ficar parado em `Connecting......`, segure o botão **BOOT** até a
-gravação começar e solte-o.
-
-### EN, RST ou RESET
-
-O botão **EN** (também chamado **RST** ou **RESET**) reinicia o ESP32, como
-desligar e ligar novamente. Ele não apaga dados: o Wi-Fi, o endereço da API e
-a credencial continuam salvos. Use-o para acompanhar o boot desde o início no
-monitor serial, quando a credencial é exibida.
-
-### BOOT (GPIO 0)
-
-O botão **BOOT** tem funções diferentes conforme o momento:
-
-| Ação | Efeito |
-| --- | --- |
-| Durante a gravação | Se o `upload` ficar em `Connecting......`, segure até começar a gravação e solte. |
-| Segurar por 3 segundos e soltar | Reinicia e abre o portal de configuração Wi-Fi `Zephora-XXXXXX`, que fecha após 10 minutos sem uso. |
-| Segurar por 15 segundos | Restaura a configuração de fábrica e apaga tudo, inclusive a credencial. O módulo gera uma nova credencial; remova o módulo antigo no aplicativo e cadastre o novo código. |
-| Apertar rapidamente | Não faz nada. |
-
-Antes de gravar, confira os pinos em
-`zephora-esp32/src/hardware/hardware_setup.cpp`. Esta configuração usa o sensor
-de presença no GPIO 27, o DHT22 no GPIO 26 e os quatro relés nos GPIOs 18, 19,
-21 e 22. A senha do portal fica em
-`zephora-esp32/include/portal_password.h`.
-
-## Estrutura do repositório
+## Estrutura
 
 ```text
-backend/  API, banco de dados
+backend/  API REST e banco de dados
 mobile/   aplicativo Expo
-esp32/ firmware
+esp32/    firmware dos módulos ESP32
 ```
 
 ## Licença
 
-Distribuído sob a [licença MIT](./LICENSE).
+Este projeto é distribuído sob a [Licença MIT](./LICENSE).
