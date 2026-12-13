@@ -1,0 +1,11 @@
+// src/core/hooks/useDebounce.ts -- Atrasa a propagação de um valor para evitar atualizações a cada digitação.
+import { useEffect, useState } from 'react';
+
+export function useDebounce<T>(value: T, delayMs = 400): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delayMs);
+    return () => clearTimeout(id);
+  }, [value, delayMs]);
+  return debounced;
+}

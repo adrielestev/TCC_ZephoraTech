@@ -1,0 +1,5 @@
+.zip
+!esp32.zip
+.codegraphy/*
+/esp32/zephora-esp32/include/portal_password.hpp
+/esp32/zephora-esp32/include/server_ca.hpp
